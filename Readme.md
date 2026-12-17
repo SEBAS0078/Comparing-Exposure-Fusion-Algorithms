@@ -258,19 +258,17 @@ These issues are why Debevec took the longest, why Robertson came last and why t
 
 ## Accessibility
 
-Our results are almost entirely visual, which raises two problems we think are worth fixing.
+Because of the nature of the project our results are entirely visual, which raises two problems:
 
-The first is that color carries a lot of the meaning. A viewer with a color vision deficiency could miss problems like the yellow/green sky or the lime green house, and the same goes for plots where the red, green and blue curves only differ by color. Plots should also use line styles and labels, and maps of a single value, like the weight maps, should stay in grayscale, as `display_weights` already does, or use a colormap designed for color vision deficiencies like cividis. Color problems can also be given as numbers, which is how we caught the green house: it measured about 27% too green.
-
-The second is that we judge quality only by eye, so a blind or low-vision reader can't check our claim that Mertens looks better. We would put numbers next to every result, like its mean contrast, saturation and well-exposedness and its percentage of clipped pixels. Mertens is built to maximize its own three measures, so for a fair score we would add a standard fusion metric like MEF-SSIM. For this report, **we added alt text to every figure** so a screen reader can describe it.
+Naturally, we judge quality of the images only by eye, so a blind or low-vision person can't check our claim that Mertens looks better. Ideally, we'd fix this by incorporating metrics next to every result, like its mean contrast, saturation and well-exposedness,  its percentage of clipped pixel, and standardized metrics like MEF-SSIM. For this report, **we added alt text to every figure** so a screen reader can describe it.
 
 ## Ethical implications
 
-A fused, tone mapped photo looks like a single shot, but it combines several moments, processes every area differently and carries our tone mapper's taste in brightness and contrast. Someone could reasonably think that's what the place looks like in person, like a real estate listing that shows a room brighter and more evenly lit than it really is. Amateur photographers might also compare their own photos with fused ones and think their camera is the problem. As with photo editing in general, **the answer is to say how the image was made**.
+A fused, tone mapped photo looks like a single shot, but it combines several pictures, processes every area differently and carries a tone mapper's modifications in brightness and contrast. Someone could reasonably think that's what the place looks like in person, like a real estate listing that shows a room brighter and more evenly lit than it really is. Amateur photographers might also compare their own photos with fused ones and think, unfairly and unknowingly, that their camera, or their skill is the problem. As with photo editing in general, **the answer is to disclose clearly how the image was made**.
 
 For images used as evidence or data, the stakes are higher. Cromey (2010) asks that scientific images keep their original data, and treats changes applied to only one area of an image as questionable, which is exactly what fusion does on purpose. So a fused image should only be used as data if that's disclosed and the original exposures are kept. Our code already tracks the pixels that were clipped in every exposure and fades them toward white instead of inventing a color, and that mask could be shown to the viewer.
 
-On the other hand, fusion can bring a photo closer to what a person actually saw. Our eyes adapt as we look around, so in the dorm room we can see both the trees outside and the jacket on the bed, while a single exposure can only record one of them well. So increasing the dynamic range, the way Debevec's method does, can make an image look more natural than any single exposure.
+On the other hand, fusion can bring a photo closer to what a person actually saw. Our eyes adapt as we look around, so in the dorm room we can see clearly both the trees outside and the details of the room, while a single exposure can only record one of them well. So increasing the dynamic range, the way these methods do, can sometimes make an image look more natural than any single exposure.
 
 ## Schedule
 
@@ -282,13 +280,13 @@ On the other hand, fusion can bring a photo closer to what a person actually saw
 | Write the blending code together, expected to take the longest | Debevec took the longest, with 8 rounds of fixes. Then came Mertens, the speedups and Robertson |
 | Stretch goals: ghost removal, handheld alignment, flash/no-flash, focus stacking | Moved to future work, except for a handheld option in the alignment code |
 
-**The biggest change was the goal.** After reading the papers, it made more sense to understand their rules and where they break than to invent our own from scratch. The other change was the timing. The proposal had no dates, so it was hard to tell when we were falling behind, and we didn't expect how long it takes to get one paper working on real camera JPEGs. If we did it again, we would set a date for each milestone and get one full pipeline running on our own photos early, since that's where most of the surprises were.
+**The biggest change was the goal.** After reading the papers, it made more sense to understand the algorithms and where they break to see where we could add to this discourse The other change was the timing. The proposal had no dates, so it was hard to tell when we were falling behind, and we didn't expect how long it takes to get one paper working on real camera JPEGs. If we did it again, we would set a date for each milestone and get one full pipeline running on our own photos early, since that's where most of the surprises were.
 
 ## Future work
 
-Since these papers, phones have moved to burst merging, which aligns and merges many short frames in raw format, before any JPEG processing. Deep learning methods help most with extreme exposures and moving objects, and some even recover an HDR image from a single photo. Newer doesn't automatically mean better, though, since the MEFB benchmark found that classic methods like Mertens stay competitive.
+Since these papers, phones have moved to burst merging, which aligns and merges many short frames in raw format, before any JPEG processing. Deep learning methods help most with extreme exposures and moving objects, and some even "recover" an HDR image from a single photo. Newer doesn't automatically mean better, though, since the MEFB benchmark found that classic methods like Mertens stay competitive.
 
-With more time, we would compare our implementations with these methods on the same scenes. A burst merge of the dorm room would show how much of our trouble came from using JPEGs, and a deep learning method could be tested on the clipped sky, where it might fill in a convincing sky the camera never recorded. We would score every result with MEFB's metrics, like MEF-SSIM, to take some of the ambiguity out of calling one image "better." We would also try ghost-aware fusion, which takes each moving object from a single exposure instead of blending blurry copies of it.
+With more time, we would compare our implementations with these methods on the same scenes. A burst merge of the dorm room would show how much of our trouble came from using JPEGs, and a deep learning method could be tested on the clipped sky, where it might fill in a convincing sky the camera never recorded. We would score every result with MEFB's metrics, like MEF-SSIM, to take some of the ambiguity out of calling one image "better" simply by personal preference. 
 
 ## References
 
