@@ -7,11 +7,11 @@ Sebastian Cruz and Anand Achit-Erdene
 Exposing a picture correctly is tricky. A camera can only record a limited range of brightness in one shot, so for example, in a room with a window during a bright day, you can either expose for the room and the window/sky becomes overexposed, or expose for the window and the room becomes underexposed. Even automatic mode only picks a compromise, and some areas still end up over or underexposed, like the window on the left of Figure 1. Sliding brightness or contrast up in post processing is also not effective, as it will push up/down areas that were already correctly exposed. 
 
 <table>
+<tr><td align="center">Normal exposure</td><td align="center">Our Mertens fusion</td></tr>
 <tr>
 <td><img src="figures/room1_normal.jpg" width="280" alt="A dorm room at a normal exposure. The room is visible, but the window is so bright that the sky is nearly white."></td>
 <td><img src="figures/room1_mertens.jpg" width="280" alt="The same dorm room after Mertens fusion. The window now shows gray clouds, trees and buildings in the distance, and the room keeps its detail."></td>
 </tr>
-<tr><td align="center">Normal exposure</td><td align="center">Our Mertens fusion</td></tr>
 </table>
 
 *Figure 1. One of our dorm room scenes: a single normal exposure (left), and our implementation of Mertens et al. (2007) fusing several exposures of the same scene (right).*
@@ -108,12 +108,12 @@ To test the pieces, we collapsed a Laplacian pyramid without blending and got th
 The office scene from the Funt HDR dataset has five exposures one stop apart (Figure 2), and less than 1% of the window is clipped in the shortest one. Our dorm room has three exposures two stops apart, and part of its sky is clipped even in the shortest one, so it's the harder test.
 
 <table>
+<tr><td align="center">1/60 s</td><td align="center">1/15 s (normal)</td><td align="center">1/4 s</td></tr>
 <tr>
 <td><img src="figures/funt_office_1-60s.jpg" width="250" alt="Office at 1/60 s. The room is almost black, but the building outside the window is clearly visible."></td>
 <td><img src="figures/funt_office_1-15s.jpg" width="250" alt="Office at 1/15 s, the normal exposure. The cabinet and desk are dark brown and the window is bright and pale."></td>
 <td><img src="figures/funt_office_1-4s.jpg" width="250" alt="Office at 1/4 s. The room is well lit, but the window is blown out to white."></td>
 </tr>
-<tr><td align="center">1/60 s</td><td align="center">1/15 s (normal)</td><td align="center">1/4 s</td></tr>
 </table>
 
 *Figure 2. Three of the five office exposures. Each one only shows part of the scene well.*
@@ -121,12 +121,12 @@ The office scene from the Funt HDR dataset has five exposures one stop apart (Fi
 ### Debevec
 
 <table>
+<tr><td align="center">Normal exposure</td><td align="center">Log of the radiance map</td><td align="center">Our tone mapping</td></tr>
 <tr>
 <td><img src="figures/funt_office_1-15s.jpg" width="250" alt="Office normal exposure, with a dark cabinet and desk and a pale window."></td>
 <td><img src="figures/funt_office_debevec_log.jpg" width="250" alt="Log of the radiance map. Everything is visible, including the building outside, but the whole image is flat and hazy with no real blacks."></td>
 <td><img src="figures/funt_office_debevec.jpg" width="250" alt="Our tone mapped Debevec result. Deep blacks, visible wood grain on the cabinet, and a strongly colored orange building outside the window."></td>
 </tr>
-<tr><td align="center">Normal exposure</td><td align="center">Log of the radiance map</td><td align="center">Our tone mapping</td></tr>
 </table>
 
 *Figure 3. Debevec and Malik on the office scene, displayed the way the paper does it (middle) and with our tone mapper (right).*
@@ -136,12 +136,12 @@ The log of the radiance map, which is how the paper displays it, keeps detail ev
 ### Mertens
 
 <table>
+<tr><td align="center">Normal exposure</td><td align="center">Naive blend</td><td align="center">Pyramid blend</td></tr>
 <tr>
 <td><img src="figures/funt_office_1-15s.jpg" width="250" alt="Office normal exposure, with a dark cabinet and desk and a pale window."></td>
 <td><img src="figures/funt_office_mertens_naive.jpg" width="250" alt="Naive Mertens blend of the office. Bright and well exposed overall, with a grainy texture over the whole image."></td>
 <td><img src="figures/funt_office_mertens.jpg" width="250" alt="Pyramid Mertens blend of the office. Bright, saturated and clean, with the building still visible through the window."></td>
 </tr>
-<tr><td align="center">Normal exposure</td><td align="center">Naive blend</td><td align="center">Pyramid blend</td></tr>
 </table>
 
 *Figure 4. Mertens et al. on the office scene: the normal exposure (left), blending pixel by pixel (middle) and with pyramids (right).*
@@ -157,22 +157,22 @@ Robertson et al. (2003) use the same model as Debevec, but they alternate betwee
 ### Comparing the 3
 
 <table>
+<tr><td align="center">Normal exposure (1/8 s)</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
 <tr>
 <td><img src="figures/room2_normal.jpg" width="250" alt="Dorm room normal exposure. The window is blown out to nearly white and the photo wall on the right is pale blue."></td>
 <td><img src="figures/room2_debevec.jpg" width="250" alt="Debevec result on the dorm room. More contrast overall, the window is still pale, and the photo wall on the right is a strong blue."></td>
 <td><img src="figures/room2_mertens.jpg" width="250" alt="Mertens result on the dorm room. The window shows a blue sky with clouds and detailed trees, and the room looks natural."></td>
 </tr>
-<tr><td align="center">Normal exposure (1/8 s)</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
 </table>
 
 <table>
+<tr><td align="center">Shortest (1/30 s)</td><td align="center">Normal</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
 <tr>
 <td><img src="figures/room2_window_short.jpg" width="190" alt="Close-up of the window in the shortest exposure. The sky is a saturated blue with clouds, and the room around it is dark."></td>
 <td><img src="figures/room2_window_normal.jpg" width="190" alt="Close-up of the window in the normal exposure. The sky is almost white."></td>
 <td><img src="figures/room2_window_debevec.jpg" width="190" alt="Close-up of the window in the Debevec result. The sky is pale with faint clouds."></td>
 <td><img src="figures/room2_window_mertens.jpg" width="190" alt="Close-up of the window in the Mertens result. The sky is light blue with visible clouds."></td>
 </tr>
-<tr><td align="center">Shortest (1/30 s)</td><td align="center">Normal</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
 </table>
 
 *Figure 5. Our dorm room scene. Top: the normal exposure and both results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
