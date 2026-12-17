@@ -98,7 +98,7 @@ To test the pieces, we collapsed a Laplacian pyramid without blending and got th
 
 ### Test scenes
 
-The office scene from the Funt HDR dataset has five exposures one stop apart (Figure 2), and less than 1% of its barred window is clipped in the shortest one. Our dorm room has three exposures two stops apart, and part of its sky is clipped even in the shortest one, so it's the harder test.
+The office scene from the Funt HDR dataset has five exposures one stop apart (Figure 2), and less than 1% of the window is clipped in the shortest one. Our dorm room has three exposures two stops apart, and part of its sky is clipped even in the shortest one, so it's the harder test.
 
 <table>
 <tr>
@@ -124,7 +124,7 @@ The office scene from the Funt HDR dataset has five exposures one stop apart (Fi
 
 *Figure 3. Debevec and Malik on the office scene, displayed the way the paper does it (middle) and with our tone mapper (right).*
 
-The log of the radiance map, which is how the paper displays it, keeps detail everywhere, but it looks flat and hazy. Our tone mapping adds real blacks and local contrast, so the building outside and the wood grain on the cabinet are clear. It also pushes too far: the building turns orange and the space under the desk stays very dark, which looks slightly unrealistic to us. That comes from our tone mapper as much as from Debevec's method, since both images come from the same radiance map.
+The log of the radiance map, which is how the paper displays it, keeps detail everywhere, but it looks flat and hazy. Our tone mapping adds stong blacks and improves contrast. It also pushes too far: the building turns orange and the space under the desk stays very dark, which looks slightly unrealistic to us. That comes from our tone mapper as much as from Debevec's method, since both images come from the same radiance map.
 
 ### Mertens
 
@@ -139,7 +139,7 @@ The log of the radiance map, which is how the paper displays it, keeps detail ev
 
 *Figure 4. Mertens et al. on the office scene: the normal exposure (left), blending pixel by pixel (middle) and with pyramids (right).*
 
-The naive blend picks sensible exposures, but it's covered in salt and pepper noise. Turning the measures off one at a time showed us why. Well-exposedness alone gives a clean result, since a pixel's brightness changes smoothly across a region. Saturation brings speckles back on gray surfaces, where it's close to 0 in every exposure and mostly measures color noise, but after normalizing, 0.004 against 0.002 still means twice the weight. Contrast is the worst, since the Laplacian treats sensor noise and JPEG artifacts as real detail. **The pyramid blend keeps the same exposure choices without the noise**, and it's our brightest and most colorful result.
+The naive blend picks sensible exposures, but it's covered in salt and pepper noise. We turned the measures off one at a time and we spotted why. Well-exposedness alone gives a clean result, since a pixel's brightness changes smoothly across a region. The problem was saturation, which on flat/same color surfaces it's close to 0 in every exposure, so it mostly measures color noise in those areas, after normalizing, say 0.004 against 0.002 still means twice the weight. Contrast is the worst, since the Laplacian treats sensor noise and JPEG artifacts as real detail. **The pyramid blend keeps the same exposure choices without the noise**, and it's our best result in our opinion. 
 
 ### Robertson
 
@@ -147,7 +147,7 @@ The naive blend picks sensible exposures, but it's covered in salt and pepper no
 
 Robertson et al. (2003) use the same model as Debevec, but they alternate between fitting the curve and estimating the radiance until the curve stops changing. Their weights favor longer exposures, so a blown-out long exposure could outvote a good short one. Giving clipped values zero weight dropped the curve error on a synthetic test from 14% to under 5%. Our version fits one curve on 50,000 random pixels in about 3.3 s.
 
-### The dorm room, and where fusion fails
+### Comparing the 3
 
 <table>
 <tr>
@@ -170,11 +170,7 @@ Robertson et al. (2003) use the same model as Debevec, but they alternate betwee
 
 *Figure 5. Our dorm room scene. Top: the normal exposure and both results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
 
-**Here Mertens gives the better image in our opinion.** The sky has some of its blue and its clouds back, the trees have more detail and the jacket more contrast, and it still looks like a photo. Debevec improves the contrast too, but its window lacks detail and the light reflecting off the photo wall turns a strong blue.
-
-**The window is also where both methods fail.** The sky looks blue in the shortest exposure, but its blue channel is at 255 over much of it, so no exposure recorded its real color. Debevec only gets a lower bound there, and our tone mapper fades those pixels toward white instead of making up a color. Mertens reuses the clipped values as they are, which is why its sky looks bluer. Neither one is the real sky, and the fix would be one more, faster exposure. Moving objects would be another failure, since our alignment only corrects camera motion.
-
-### Comparing the algorithms
+**In all scenes we tested,  Mertens gives the better image in our opinion.** The sky keeps some of its natural blue and elements in the window, like the trees have more detail. While the room overall keeps its nice brightness and has a bit more contrast. Debevec improves the contrast too, but its window lacks detail and the light reflecting off the photo wall turns a strong blue, it overall gives a less natural-looking result.
 
 #### Inputs
 
@@ -182,11 +178,11 @@ All three need aligned exposures of a still scene that together cover its whole 
 
 #### Process and time
 
-After we optimized both, Debevec and Mertens took about the same time on our dorm photos (6.1 s and 6.2 s, a gap well within how much our run times varied), but for different reasons. Debevec solves its curve from about 1,500 samples, so that step costs the same at any resolution, and about 70% of its time goes into building and tone mapping the radiance map. Mertens scores and blends every pixel of every exposure, so its time grows with the resolution and the number of exposures.
+After we optimized both, Debevec and Mertens took about the same time on our dorm photos (6.1 s and 6.2 s, a gap within how much our run times varied), but for different reasons. Debevec solves its curve from about 1,500 samples, so that step costs the same at any resolution, and about 70% of its time goes into building and tone mapping the radiance map. Mertens scores and blends every pixel of every exposure, so its time grows with the resolution and the number of exposures.
 
-#### Output
+#### Outputs
 
-Debevec and Robertson give a radiance map proportional to the real light, which the Debevec paper uses to light computer-generated objects and to measure light. It's also very tunable, so a better tone mapper than ours could get a better image out of it. Mertens gives a good picture directly with very little tweaking, but it has no connection to the real light. And unlike editing a single photo, all three can recover detail where the normal exposure clipped, since the other exposures recorded it.
+Debevec and Robertson give a radiance map proportional to the real light, which can be used for other purposes such as to light computer-generated objects, produce more realistic movement blur, to measure real light in the scene. It's also very tunable, so a better tone mapper than ours could get a better image out of it. Mertens gives a good picture directly with very little tweaking, but it has no connection to the real light. Unlike editing a single photo, all three can recover detail where the normal exposure clipped, since the other exposures recorded it.
 
 ### What our changes improved
 
