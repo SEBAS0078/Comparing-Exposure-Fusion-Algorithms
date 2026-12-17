@@ -28,7 +28,11 @@ The project fits our image processing course as it involves filtering, image pyr
 
 ### Overview
 
-All the code is in Python. `Scripts/align.py` lines up the exposures, `Scripts/Debevec.py`implements the Devebec algorithm, `Scripts/Mertens.py` implements the exposure fusion algorithm, and `project.ipynb` runs them in order:
+All the code is in Python: 
+- `Scripts/align.py` lines up the exposures.
+- `Scripts/Debevec.py`implements the Devebec algorithm
+- `Scripts/Mertens.py` implements the exposure fusion algorithm.
+- `project.ipynb` runs them in order:
 <!-- Anand: add the Robertson script here -->
 
 ```text
@@ -37,7 +41,10 @@ exposures (JPEGs, exposure times in EXIF) -> align.py: ECC alignment, crop to sh
     -> Mertens: weights -> pyramid blend -> fused image
 ```
 
-We wrote the algorithms ourselves instead of calling OpenCV's built-in versions (`createMergeDebevec`, `createMergeMertens`), because the point was to understand them well enough to see where we could improve them. Libraries handle the lower-level work. NumPy does the array math and the least squares solve, and OpenCV does the fast image operations, like ECC alignment, the Laplacian, the pyramids, the bilateral filter and lookup tables. scikit-image makes the grayscale, downscaled copies we align, Pillow reads the exposure times from the EXIF data, and Matplotlib shows and saves the images.
+We wrote the algorithms ourselves instead of using OpenCV's built-in versions (`createMergeDebevec`, `createMergeMertens`), because we wanted to understand them well enough to see where we could improve them. 
+
+### Libraries
+Libraries handle the lower-level work. NumPy does the array math and the least squares solve, and OpenCV does the fast image operations, like ECC alignment, the Laplacian, the pyramids, the bilateral filter and lookup tables. scikit-image makes the grayscale, downscaled copies we align, Pillow reads the exposure times from the EXIF data, and Matplotlib shows and saves the images.
 
 ### Alignment
 
