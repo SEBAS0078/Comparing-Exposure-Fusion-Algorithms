@@ -133,14 +133,10 @@ The log of the radiance map, which is how the paper displays it, keeps detail ev
 <td><img src="figures/funt_office_mertens_naive.jpg" width="250" alt="Naive Mertens blend of the office. Bright and well exposed overall, with a grainy texture over the whole image."></td>
 <td><img src="figures/funt_office_mertens.jpg" width="250" alt="Pyramid Mertens blend of the office. Bright, saturated and clean, with the building still visible through the window."></td>
 </tr>
-<tr>
-<td><img src="figures/funt_office_mertens_naive_crop.jpg" width="250" alt="Close-up of the naive blend: the yellow wall, a basket and a puzzle box are covered in colored speckles."></td>
-<td><img src="figures/funt_office_mertens_crop.jpg" width="250" alt="The same close-up in the pyramid blend: the wall, basket and puzzle box are smooth and sharp."></td>
-</tr>
 <tr><td align="center">Naive blend</td><td align="center">Pyramid blend</td></tr>
 </table>
 
-*Figure 4. Mertens et al. on the office scene, blending pixel by pixel (left) and with pyramids (right). The bottom row is a close-up of the desk.*
+*Figure 4. Mertens et al. on the office scene, blending pixel by pixel (left) and with pyramids (right).*
 
 The naive blend picks sensible exposures, but it's covered in salt and pepper noise. Turning the measures off one at a time showed us why. Well-exposedness alone gives a clean result, since a pixel's brightness changes smoothly across a region. Saturation brings speckles back on gray surfaces, where it's close to 0 in every exposure and mostly measures color noise, but after normalizing, 0.004 against 0.002 still means twice the weight. Contrast is the worst, since the Laplacian treats sensor noise and JPEG artifacts as real detail. **The pyramid blend keeps the same exposure choices without the noise**, and it's our brightest and most colorful result.
 
