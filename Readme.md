@@ -20,7 +20,7 @@ Multi-exposure photography and exposure fusion algorithms can get around this by
 
 These algorithms use the data in the exposures in different ways. Debevec and Malik (1997) and Robertson, Borman and Stevenson (2003) **use them to reconstruct the camera's response curve**, the function that maps light to pixel values. A pixel receives the same light in every exposure, so the different values it records across exposure times let us recover the curve. Undoing that curve gives a radiance map, an estimate of the real light of the scene. The exposures do get merged here too, since each pixel's radiance is a weighted average of the estimates from every exposure, but what gets averaged is light in the scene instead of pixel values. The radiance map covers a far wider range than a screen can show, so a final tone mapping step compresses it into a displayable image. Mertens, Kautz and Van Reeth (2007) skip the radiance map and tone mapping steps and **blend the exposures' pixel values directly**, weighting each pixel of each exposure by different metrics.
 
-Running all three showed us where each paper's assumptions break, and we implemented some changes to account for that. We also relied on Burt and Adelson (1983) for image pyramids, Evangelidis and Psarakis (2008) for alignment, and Durand and Dorsey (2002) and Reinhard et al. (2002) for tone mapping. We tested on our own dorm room photos and an office scene from the Funt HDR dataset (Funt & Shi, 2010a, 2010b).
+Running all three showed us where each paper's assumptions break, and we implemented some changes to account for that. We also relied on earlier work for image pyramids, alignment and tone mapping. We tested on our own dorm room photos and an office scene from the Funt HDR dataset (Funt & Shi, 2010).
 
 The project fits our image processing course as it involves filtering, image pyramids and alignment from class. We also just found the idea of combining the "good" pixels of several exposures into one "better" image really interesting. 
 
@@ -43,9 +43,9 @@ Libraries handle the lower-level work. NumPy does the array math and the least s
 
 ### Alignment
 
-All three methods combine the photos pixel by pixel, they assume the exposures line up exactly, which can be tricky because even on a tripod the camera can shift or rotate slightly between shots. Another complication with a alignment is that the exposures look different due to the brightness levels, so we can't compare pixel values directly. We use ECC (Enhanced Correlation Coefficient) alignment, from Evangelidis and Psarakis (2008), which finds the motion that makes two images most correlated. Correlation doesn't change when one image is a brighter or higher-contrast version of the other, so ECC can match exposures that are far apart in brightness.
+All three methods combine the photos pixel by pixel, they assume the exposures line up exactly, which can be tricky because even on a tripod the camera can shift or rotate slightly between shots. Another complication with a alignment is that the exposures look different due to the brightness levels, so we can't compare pixel values directly. We use ECC (Enhanced Correlation Coefficient) alignment, which finds the motion that makes two images most correlated. Correlation doesn't change when one image is a brighter or higher-contrast version of the other, so ECC can match exposures that are far apart in brightness.
 
-Alignment wasn't the main focus of our project, but it was an important step, so for this we **relied on OpenCV's built-in functions and got help from AI to write the code**. `align_exposures` finds the shift and rotation of each exposure relative to a reference, first on half-size grayscale copies for speed. It applies the motion to the full-resolution color images, crops them all to the area they share so there are no black borders, and shows them overlaid, so we can easily spot a bad alignment as doubled edges. A `handheld` option, one of our stretch goals, first matches ORB features (Rublee et al., 2011) and fits a homography with RANSAC (Fischler & Bolles, 1981), since a handheld camera moves too far for ECC alone. All our results use the tripod mode.
+Alignment wasn't the main focus of our project, but it was an important step, so for this we **relied on OpenCV's built-in functions and got help from AI to write the code**. `align_exposures` finds the shift and rotation of each exposure relative to a reference, first on half-size grayscale copies for speed. It applies the motion to the full-resolution color images, crops them all to the area they share so there are no black borders, and shows them overlaid, so we can easily spot a bad alignment as doubled edges. A `handheld` option, one of our stretch goals, first matches ORB features and fits a homography with RANSAC, since a handheld camera moves too far for ECC alone. All our results use the tripod mode.
 
 ### Debevec and Malik (1997)
 
@@ -64,7 +64,7 @@ After reading the exposure times from the EXIF data, `produce_final_image` runs 
 3. `compute_hdr` builds the radiance map, with three changes of ours. Each pixel uses one weight for all three channels, values within 5 levels of 0 or 255 count as clipped, and pixels clipped in every exposure are read from the shortest one as a lower bound and marked as guessed.
 4. `tone_map` makes the radiance map displayable.
 
-The paper only shows the log of the radiance map, but our dorm scene covers a range of about 3,800:1, so our `tone_map` follows Durand and Dorsey (2002). A bilateral filter, which is a blur that doesn't cross strong edges, splits the log brightness into a base layer with the big differences, like the window against the room, and a detail layer with the texture. Only the base gets compressed, so the window fits on screen while the trees in it keep their contrast.
+The paper only shows the log of the radiance map, but our dorm scene covers a range of about 3,800:1, so our `tone_map` compresses it locally. A bilateral filter, which is a blur that doesn't cross strong edges, splits the log brightness into a base layer with the big differences, like the window against the room, and a detail layer with the texture. Only the base gets compressed, so the window fits on screen while the trees in it keep their contrast.
 
 ### Robertson, Borman and Stevenson (2003)
 
@@ -84,7 +84,7 @@ $$W_{ij,k} = C_{ij,k}^{\,w_C} \times S_{ij,k}^{\,w_S} \times E_{ij,k}^{\,w_E}$$
 
 The exponents $w_C$, $w_S$ and $w_E$ set how much each measure matters. An exponent of 0 turns a measure off, so we can prioritize some qualities over others. We use 1 for all three. The weights are then normalized to sum to 1 at each pixel, and the fused image is the weighted average of the exposures. The raw scores have no fixed scale, so without this a pixel that scores high in every exposure would come out brighter than any of them. With weights that sum to 1, each fused pixel stays between the values of the exposures, and the weights only decide how much each exposure contributes. 
 
-Done pixel by pixel, which is our `blend_naive`, this leaves the image full of noise, because the weights can jump between neighboring pixels. **So the paper blends with pyramids** (Burt & Adelson, 1983). Each exposure becomes a Laplacian pyramid, which holds its detail at every scale, and each weight map becomes a Gaussian pyramid of blurred copies. The weighted average is taken at every level, and the levels are collapsed back into one image. At the coarse levels the weights are blurred enough that the flicker averages out, while the fine detail still comes from whichever exposure has it.
+Done pixel by pixel, which is our `blend_naive`, this leaves the image full of noise, because the weights can jump between neighboring pixels. **So the paper blends with pyramids**. Each exposure becomes a Laplacian pyramid, which holds its detail at every scale, and each weight map becomes a Gaussian pyramid of blurred copies. The weighted average is taken at every level, and the levels are collapsed back into one image. At the coarse levels the weights are blurred enough that the flicker averages out, while the fine detail still comes from whichever exposure has it.
 
 `fuse_exposures` does this with OpenCV's `pyrDown` and `pyrUp`, and picks the number of levels automatically by halving the image until the smallest level is about 16 pixels across (a value that gave good results and good run time) but this value can be modified.
 
@@ -206,15 +206,15 @@ Debevec and Robertson give a radiance map proportional to the real light, which 
 
 Our results are almost entirely visual, which raises two problems we think are worth fixing.
 
-The first is that color carries a lot of the meaning. A viewer with a color vision deficiency could miss problems like the yellow/green sky or the lime green house, and the same goes for plots where the red, green and blue curves only differ by color. Plots should also use line styles and labels, and maps of a single value, like the weight maps, should stay in grayscale, as `display_weights` already does, or use a colormap designed for color vision deficiencies like cividis (Nuñez et al., 2018). Color problems can also be given as numbers, which is how we caught the green house: it measured about 27% too green.
+The first is that color carries a lot of the meaning. A viewer with a color vision deficiency could miss problems like the yellow/green sky or the lime green house, and the same goes for plots where the red, green and blue curves only differ by color. Plots should also use line styles and labels, and maps of a single value, like the weight maps, should stay in grayscale, as `display_weights` already does, or use a colormap designed for color vision deficiencies like cividis. Color problems can also be given as numbers, which is how we caught the green house: it measured about 27% too green.
 
-The second is that we judge quality only by eye, so a blind or low-vision reader can't check our claim that Mertens looks better. We would put numbers next to every result, like its mean contrast, saturation and well-exposedness and its percentage of clipped pixels. Mertens is built to maximize its own three measures, so for a fair score we would add a standard fusion metric like MEF-SSIM (Ma et al., 2015). For this report, **we added alt text to every figure** so a screen reader can describe it.
+The second is that we judge quality only by eye, so a blind or low-vision reader can't check our claim that Mertens looks better. We would put numbers next to every result, like its mean contrast, saturation and well-exposedness and its percentage of clipped pixels. Mertens is built to maximize its own three measures, so for a fair score we would add a standard fusion metric like MEF-SSIM. For this report, **we added alt text to every figure** so a screen reader can describe it.
 
 ## Ethical implications
 
 A fused, tone mapped photo looks like a single shot, but it combines several moments, processes every area differently and carries our tone mapper's taste in brightness and contrast. Someone could reasonably think that's what the place looks like in person, like a real estate listing that shows a room brighter and more evenly lit than it really is. Amateur photographers might also compare their own photos with fused ones and think their camera is the problem. As with photo editing in general, **the answer is to say how the image was made**.
 
-For images used as evidence or data, the stakes are higher. Cromey (2010) asks that scientific images keep their original data, and treats changes applied to only one area of an image as questionable, which is exactly what fusion does on purpose. So a fused image should only be used as data if that's disclosed and the original exposures are kept. Our code already tracks the pixels that were clipped in every exposure and fades them toward white instead of inventing a color, and that mask could be shown to the viewer.
+For images used as evidence or data, the stakes are higher. Guidelines for scientific images ask that they keep their original data, and treat changes applied to only one area of an image as questionable, which is exactly what fusion does on purpose. So a fused image should only be used as data if that's disclosed and the original exposures are kept. Our code already tracks the pixels that were clipped in every exposure and fades them toward white instead of inventing a color, and that mask could be shown to the viewer.
 
 On the other hand, fusion can bring a photo closer to what a person actually saw. Our eyes adapt as we look around, so in the dorm room we can see both the trees outside and the jacket on the bed, while a single exposure can only record one of them well. So increasing the dynamic range, the way Debevec's method does, can make an image look more natural than any single exposure.
 
@@ -248,7 +248,7 @@ Solving a separate curve per channel, like the paper does, turned white highligh
 
 ### Tone mapping
 
-The paper doesn't cover tone mapping, and it took us more attempts than anything else. Our first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. Reinhard's global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to Durand and Dorsey's local method. Clipping each channel at 1 then turned the window mint, so now we scale the whole pixel down instead.
+The paper doesn't cover tone mapping, and it took us more attempts than anything else. Our first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. A global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to a local method based on a bilateral filter. Clipping each channel at 1 then turned the window mint, so now we scale the whole pixel down instead.
 
 ### Slow pipelines
 
@@ -258,44 +258,16 @@ These issues are why Debevec took the longest, why Robertson came last and why t
 
 ## Future work
 
-Since these papers, phones have moved to burst merging (Hasinoff et al., 2016), which aligns and merges many short frames in raw format, before any JPEG processing. Deep learning methods help most with extreme exposures and moving objects (Kalantari & Ramamoorthi, 2017), and some even recover an HDR image from a single photo (Liu et al., 2020). Newer doesn't automatically mean better, though, since the MEFB benchmark (Zhang, 2021) found that classic methods like Mertens stay competitive.
+Since these papers, phones have moved to burst merging, which aligns and merges many short frames in raw format, before any JPEG processing. Deep learning methods help most with extreme exposures and moving objects, and some even recover an HDR image from a single photo. Newer doesn't automatically mean better, though, since the MEFB benchmark found that classic methods like Mertens stay competitive.
 
-With more time, we would compare our implementations with these methods on the same scenes. A burst merge of the dorm room would show how much of our trouble came from using JPEGs, and a deep learning method could be tested on the clipped sky, where it might fill in a convincing sky the camera never recorded. We would score every result with MEFB's metrics, like MEF-SSIM (Ma et al., 2015), to take some of the ambiguity out of calling one image "better." We would also try ghost-aware fusion, which takes each moving object from a single exposure instead of blending blurry copies of it.
+With more time, we would compare our implementations with these methods on the same scenes. A burst merge of the dorm room would show how much of our trouble came from using JPEGs, and a deep learning method could be tested on the clipped sky, where it might fill in a convincing sky the camera never recorded. We would score every result with MEFB's metrics, like MEF-SSIM, to take some of the ambiguity out of calling one image "better." We would also try ghost-aware fusion, which takes each moving object from a single exposure instead of blending blurry copies of it.
 
 ## References
 
-Burt, P. J., & Adelson, E. H. (1983). The Laplacian pyramid as a compact image code. *IEEE Transactions on Communications, 31*(4), 532–540.
-
-Cromey, D. W. (2010). Avoiding twisted pixels: Ethical guidelines for the appropriate use and manipulation of scientific digital images. *Science and Engineering Ethics, 16*(4), 639–667.
-
 Debevec, P. E., & Malik, J. (1997). Recovering high dynamic range radiance maps from photographs. In *Proceedings of the 24th Annual Conference on Computer Graphics and Interactive Techniques (SIGGRAPH '97)* (pp. 369–378). https://doi.org/10.1145/258734.258884
 
-Durand, F., & Dorsey, J. (2002). Fast bilateral filtering for the display of high-dynamic-range images. *ACM Transactions on Graphics, 21*(3), 257–266.
-
-Evangelidis, G. D., & Psarakis, E. Z. (2008). Parametric image alignment using enhanced correlation coefficient maximization. *IEEE Transactions on Pattern Analysis and Machine Intelligence, 30*(10), 1858–1865.
-
-Fischler, M. A., & Bolles, R. C. (1981). Random sample consensus: A paradigm for model fitting with applications to image analysis and automated cartography. *Communications of the ACM, 24*(6), 381–395.
-
-Funt, B., & Shi, L. (2010a). The rehabilitation of MaxRGB. In *Proceedings of the IS&T Eighteenth Color Imaging Conference*. San Antonio, TX.
-
-Funt, B., & Shi, L. (2010b). The effect of exposure on MaxRGB color constancy. In *Proceedings of SPIE 7527, Human Vision and Electronic Imaging XV*.
-
-Hasinoff, S. W., Sharlet, D., Geiss, R., Adams, A., Barron, J. T., Kainz, F., Chen, J., & Levoy, M. (2016). Burst photography for high dynamic range and low-light imaging on mobile cameras. *ACM Transactions on Graphics, 35*(6), Article 192.
-
-Kalantari, N. K., & Ramamoorthi, R. (2017). Deep high dynamic range imaging of dynamic scenes. *ACM Transactions on Graphics, 36*(4), Article 144.
-
-Liu, Y.-L., Lai, W.-S., Chen, Y.-S., Kao, Y.-L., Yang, M.-H., Chuang, Y.-Y., & Huang, J.-B. (2020). Single-image HDR reconstruction by learning to reverse the camera pipeline. In *Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)* (pp. 1651–1660).
-
-Ma, K., Zeng, K., & Wang, Z. (2015). Perceptual quality assessment for multi-exposure image fusion. *IEEE Transactions on Image Processing, 24*(11), 3345–3356.
+Funt, B., & Shi, L. (2010). The rehabilitation of MaxRGB. In *Proceedings of the IS&T Eighteenth Color Imaging Conference*. San Antonio, TX.
 
 Mertens, T., Kautz, J., & Van Reeth, F. (2007). Exposure fusion. In *Proceedings of the 15th Pacific Conference on Computer Graphics and Applications (Pacific Graphics 2007)* (pp. 382–390). https://doi.org/10.1109/PG.2007.17
 
-Nuñez, J. R., Anderton, C. R., & Renslow, R. S. (2018). Optimizing colormaps with consideration for color vision deficiency to enable accurate interpretation of scientific data. *PLOS ONE, 13*(7), e0199239.
-
-Reinhard, E., Stark, M., Shirley, P., & Ferwerda, J. (2002). Photographic tone reproduction for digital images. *ACM Transactions on Graphics, 21*(3), 267–276.
-
 Robertson, M. A., Borman, S., & Stevenson, R. L. (2003). Estimation-theoretic approach to dynamic range enhancement using multiple exposures. *Journal of Electronic Imaging, 12*(2), 219–228.
-
-Rublee, E., Rabaud, V., Konolige, K., & Bradski, G. (2011). ORB: An efficient alternative to SIFT or SURF. In *Proceedings of the 2011 International Conference on Computer Vision (ICCV)* (pp. 2564–2571).
-
-Zhang, X. (2021). Benchmarking and comparing multi-exposure image fusion algorithms. *Information Fusion, 74*, 111–131.
