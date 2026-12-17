@@ -184,16 +184,42 @@ After we optimized both, Debevec and Mertens took about the same time on our dor
 
 Debevec and Robertson give a radiance map proportional to the real light, which can be used for other purposes such as to light computer-generated objects, produce more realistic movement blur, to measure real light in the scene. It's also very tunable, so a better tone mapper than ours could get a better image out of it. Mertens gives a good picture directly with very little tweaking, but it has no connection to the real light. Unlike editing a single photo, all three can recover detail where the normal exposure clipped, since the other exposures recorded it.
 
-### What our changes improved
+### Our changes
 
 | Change | Before | After |
 |---|---|---|
-| One response curve for R, G and B (Debevec) | A gray house came out about 27% too green | Gray stays gray |
-| Lower bound for pixels clipped everywhere (Debevec) | The sky came out yellow/green | No more yellow/green sky |
-| One weight per pixel for all channels (Debevec) | Colored speckles on the window bars | Clean bars |
+| One response curve for R, G and B (Debevec) | A gray house came out about 27% too green | The house stays gray |
+| Lower bound for pixels clipped everywhere (Debevec) | The sky came out yellow/green | The sky fades toward white instead |
+| One weight per pixel for all channels (Debevec) | Colored speckles on the window bars | The bars come out clean |
 | Local tone mapping (Debevec) | Bright windows became a white glow | The office window keeps its detail |
-| Speedups (Mertens / Debevec) | About 37 s / about 12 s | About 6 s each |
-| Zero weight for clipped values (Robertson) | 14% curve error on a synthetic test | Under 5% |
+| Speedups (Mertens / Debevec) | Mertens took about 37 s and Debevec about 12 s | Both take about 6 s |
+| Zero weight for clipped values (Robertson) | 14% curve error on a synthetic test | The error drops below 5% |
+
+## Issues
+
+Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**.
+
+### Taking the photos
+
+We reshot three photo sets because the window wasn't captured well enough. In one set, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve.
+
+### Pixels clipped in every exposure
+
+Our first full Debevec run gave a yellow/green sky. The sky was clipped in every photo, so it had no usable measurement, and our first patch copied the nearest valid pixel, which was the dark window frame. Reading those pixels from the shortest exposure as a lower bound fixed it. JPEG compression also scatters blown-out areas across values like 250 to 254, which the hat weight still trusts, so we now treat anything within 5 levels of 0 or 255 as clipped.
+
+### Treating the color channels separately
+
+Solving a separate curve per channel, like the paper does, turned white highlights blue where red's curve flattened out at the top. With the badly spaced set, it turned a neutral gray house about 27% too green where green's curve drifted. Camera JPEGs are already white balanced, so one shared curve fits them, and it gets three times the data. We also moved to stratified sampling, since our first uniform grid left some brightness levels almost empty, and raised $\lambda$ from 10 to 100 to stop the curve from wobbling. Weighting each channel separately caused colored speckles on the window bars, since at sharp edges each channel came from a different exposure, so now all three use the weight of the worst one.
+
+### Tone mapping
+
+The paper doesn't cover tone mapping, and it took us more attempts than anything else. Our first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. A global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to Durand and Dorsey's local method. Clipping each channel at 1 then turned the window mint, so now we scale the whole pixel down instead.
+
+### Slow pipelines
+
+At first Mertens took about 37 s and Debevec about 12 s. Profiling showed that the time went into library calls on full-resolution images, not into our loops. For example, scikit-image's `resize` also interpolated along the color axis, in float64. Switching to OpenCV's pyramids, float32 and lookup tables brought Mertens down to about 6 s. If we had only optimized Mertens, though, comparing the times would mostly show which pipeline we worked harder on, so we did the same for Debevec, which now also takes about 6 s.
+
+These issues are why Debevec took the longest, why Robertson came last and why the stretch goals moved to future work. They also shifted the project, since a lot of the work became figuring out what each paper assumes and what to do when real photos break it.
 
 ## Accessibility
 
@@ -222,32 +248,6 @@ On the other hand, fusion can bring a photo closer to what a person actually saw
 | Stretch goals: ghost removal, handheld alignment, flash/no-flash, focus stacking | Moved to future work, except for a handheld option in the alignment code |
 
 **The biggest change was the goal.** After reading the papers, it made more sense to understand their rules and where they break than to invent our own from scratch. The other change was the timing. The proposal had no dates, so it was hard to tell when we were falling behind, and we didn't expect how long it takes to get one paper working on real camera JPEGs. If we did it again, we would set a date for each milestone and get one full pipeline running on our own photos early, since that's where most of the surprises were.
-
-## Issues
-
-Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**.
-
-### Taking the photos
-
-We reshot three photo sets because the window wasn't captured well enough. In one set, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve.
-
-### Pixels clipped in every exposure
-
-Our first full Debevec run gave a yellow/green sky. The sky was clipped in every photo, so it had no usable measurement, and our first patch copied the nearest valid pixel, which was the dark window frame. Reading those pixels from the shortest exposure as a lower bound fixed it. JPEG compression also scatters blown-out areas across values like 250 to 254, which the hat weight still trusts, so we now treat anything within 5 levels of 0 or 255 as clipped.
-
-### Treating the color channels separately
-
-Solving a separate curve per channel, like the paper does, turned white highlights blue where red's curve flattened out at the top. With the badly spaced set, it turned a neutral gray house about 27% too green where green's curve drifted. Camera JPEGs are already white balanced, so one shared curve fits them, and it gets three times the data. We also moved to stratified sampling, since our first uniform grid left some brightness levels almost empty, and raised $\lambda$ from 10 to 100 to stop the curve from wobbling. Weighting each channel separately caused colored speckles on the window bars, since at sharp edges each channel came from a different exposure, so now all three use the weight of the worst one.
-
-### Tone mapping
-
-The paper doesn't cover tone mapping, and it took us more attempts than anything else. Our first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. A global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to Durand and Dorsey's local method. Clipping each channel at 1 then turned the window mint, so now we scale the whole pixel down instead.
-
-### Slow pipelines
-
-At first Mertens took about 37 s and Debevec about 12 s. Profiling showed that the time went into library calls on full-resolution images, not into our loops. For example, scikit-image's `resize` also interpolated along the color axis, in float64. Switching to OpenCV's pyramids, float32 and lookup tables brought Mertens down to about 6 s. If we had only optimized Mertens, though, comparing the times would mostly show which pipeline we worked harder on, so we did the same for Debevec, which now also takes about 6 s.
-
-These issues are why Debevec took the longest, why Robertson came last and why the stretch goals moved to future work. They also shifted the project, since a lot of the work became figuring out what each paper assumes and what to do when real photos break it.
 
 ## Future work
 
