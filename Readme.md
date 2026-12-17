@@ -168,25 +168,27 @@ Robertson et al. (2003) use the same model as Debevec, but they alternate betwee
 ### Comparing the 3
 
 <table>
-<tr><td align="center">Normal exposure (1/8 s)</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
+<tr><td align="center">Normal exposure (1/8 s)</td><td align="center">Debevec</td><td align="center">Mertens</td><td align="center">Robertson</td></tr>
 <tr>
-<td><img src="figures/room2_normal.jpg" width="250" alt="Dorm room normal exposure. The window is blown out to nearly white and the photo wall on the right is pale blue."></td>
-<td><img src="figures/room2_debevec.jpg" width="250" alt="Debevec result on the dorm room. More contrast overall, the window is still pale, and the photo wall on the right is a strong blue."></td>
-<td><img src="figures/room2_mertens.jpg" width="250" alt="Mertens result on the dorm room. The window shows a blue sky with clouds and detailed trees, and the room looks natural."></td>
+<td><img src="figures/room2_normal.jpg" width="190" alt="Dorm room normal exposure. The window is blown out to nearly white and the photo wall on the right is pale blue."></td>
+<td><img src="figures/room2_debevec.jpg" width="190" alt="Debevec result on the dorm room. More contrast overall, the window is still pale, and the photo wall on the right is a strong blue."></td>
+<td><img src="figures/room2_mertens.jpg" width="190" alt="Mertens result on the dorm room. The window shows a blue sky with clouds and detailed trees, and the room looks natural."></td>
+<td><img src="figures/room2_robertson.jpg" width="190" alt="Robertson result on the dorm room. Bright and evenly lit, the sky in the window is cyan with flat bands of cloud, and the photo wall on the right glows blue."></td>
 </tr>
 </table>
 
 <table>
-<tr><td align="center">Shortest (1/30 s)</td><td align="center">Normal</td><td align="center">Debevec</td><td align="center">Mertens</td></tr>
+<tr><td align="center">Shortest (1/30 s)</td><td align="center">Normal</td><td align="center">Debevec</td><td align="center">Mertens</td><td align="center">Robertson</td></tr>
 <tr>
-<td><img src="figures/room2_window_short.jpg" width="190" alt="Close-up of the window in the shortest exposure. The sky is a saturated blue with clouds, and the room around it is dark."></td>
-<td><img src="figures/room2_window_normal.jpg" width="190" alt="Close-up of the window in the normal exposure. The sky is almost white."></td>
-<td><img src="figures/room2_window_debevec.jpg" width="190" alt="Close-up of the window in the Debevec result. The sky is pale with faint clouds."></td>
-<td><img src="figures/room2_window_mertens.jpg" width="190" alt="Close-up of the window in the Mertens result. The sky is light blue with visible clouds."></td>
+<td><img src="figures/room2_window_short.jpg" width="150" alt="Close-up of the window in the shortest exposure. The sky is a saturated blue with clouds, and the room around it is dark."></td>
+<td><img src="figures/room2_window_normal.jpg" width="150" alt="Close-up of the window in the normal exposure. The sky is almost white."></td>
+<td><img src="figures/room2_window_debevec.jpg" width="150" alt="Close-up of the window in the Debevec result. The sky is pale with faint clouds."></td>
+<td><img src="figures/room2_window_mertens.jpg" width="150" alt="Close-up of the window in the Mertens result. The sky is light blue with visible clouds."></td>
+<td><img src="figures/room2_window_robertson.jpg" width="150" alt="Close-up of the window in the Robertson result. The sky is cyan with flat, banded clouds."></td>
 </tr>
 </table>
 
-*Figure 6. Our dorm room scene. Top: the normal exposure and both results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
+*Figure 6. Our dorm room scene. Top: the normal exposure and the three results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
 
 **In all scenes we tested,  Mertens gives the better image in our opinion.** The sky keeps some of its natural blue and elements in the window, like the trees have more detail. While the room overall keeps its nice brightness and has a bit more contrast. Debevec improves the contrast too, but its window lacks detail and the light reflecting off the photo wall turns a strong blue, it overall gives a less natural-looking result.
 
