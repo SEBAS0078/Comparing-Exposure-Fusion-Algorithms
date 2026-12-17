@@ -86,7 +86,14 @@ The exponents $w_C$, $w_S$ and $w_E$ set how much each measure matters. An expon
 
 Done pixel by pixel, which is our `blend_naive`, this leaves the image full of noise, because the weights can jump between neighboring pixels. **So the paper blends with pyramids** (Burt & Adelson, 1983). Each exposure becomes a Laplacian pyramid, which holds its detail at every scale, and each weight map becomes a Gaussian pyramid of blurred copies. The weighted average is taken at every level, and the levels are collapsed back into one image. At the coarse levels the weights are blurred enough that the flicker averages out, while the fine detail still comes from whichever exposure has it.
 
-`fuse_exposures` does this with OpenCV's `pyrDown` and `pyrUp`, and picks the number of levels automatically by halving the image until the smallest level is about 16 pixels across (a value that gave good results and good run time) but this value can be modified.
+`fuse_exposures` runs six steps:
+
+1. `build_W` computes the three scores and the normalized weights for every pixel of every exposure. In perfectly flat areas the Laplacian should be exactly 0, but rounding leaves tiny leftovers, around $10^{-8}$ in float32. Normalizing only looks at ratios, so whichever exposure got the bigger leftover took all the weight. A real edge between two pixel values is far bigger than $10^{-6}$, so we set any contrast below that to 0. The rest of our changes here are for speed: everything is in float32, saturation uses integer math, and well-exposedness uses a lookup table of the 256 possible pixel values instead of calling `exp` on every pixel.
+2. `number_of_layers` picks how many levels to use by halving the image until the smallest level is about 16 pixels across, a value that gave good results and a good run time, but it can be changed. Every pyramid needs the same number of levels so they line up, and more levels separate the detail at more scales, which leaves fewer visible halos.
+3. `laplacian_pyramid` builds the Laplacian pyramid of each exposure with OpenCV's `pyrDown` and `pyrUp`, which use the same small blur as Burt and Adelson.
+4. `weight_pyramids` builds the Gaussian pyramid of each weight map. Blurring keeps the weights summing to 1 at every level, so they don't need to be normalized again.
+5. `blend_pyramids` takes the weighted average of the exposures at each level.
+6. `collapse` rebuilds the image from the smallest level up and clips it to [0, 1], since adding the detail back can overshoot a little at strong edges.
 
 ### Interface and testing
 
