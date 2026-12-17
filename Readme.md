@@ -22,7 +22,7 @@ These algorithms use the exposures in two different ways. Debevec and Malik (199
 
 Running all three on a variety of photos showed us where each paper's assumptions break, and we implemented some changes to account for that. We also relied on Burt and Adelson (1983) for image pyramids, Evangelidis and Psarakis (2008) for alignment, and Durand and Dorsey (2002) and Reinhard et al. (2002) for tone mapping. We tested on our own dorm room photos and an office scene from the Funt HDR dataset (Funt & Shi, 2010a, 2010b).
 
-The project fits the image processing course well, since it brings together filtering, image pyramids and alignment from class. We also just found the idea of combining the "good" pixels of several exposures into one "better" image really interesting. 
+The project fits our image processing course as it involves filtering, image pyramids and alignment from class. We also just found the idea of combining the "good" pixels of several exposures into one "better" image really interesting. 
 
 ## Methods
 
