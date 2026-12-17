@@ -210,39 +210,30 @@ All three are better than raising the exposure or contrast of a single photo. Th
 
 ## Issues and our changes
 
-Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**. Some problems were our own mistakes, like how we took the photos or our first attempts at a fix. Others came from the papers assuming things our photos don't meet, and there we changed the algorithms. Each part below explains the problem, what we changed and why.
+Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**. Some problems were our own mistakes, like how we took the photos or our first attempts at a fix. Others came from the papers assuming things our photos don't meet.
 
 ### Taking the photos
 
-We reshot three photo sets because the window wasn't captured well enough. In one set, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve. This one was our mistake, and the fix was simply to reshoot. Our final dorm room set has three exposures two stops apart.
+We had to reshoot some of our photo sets because the window wasn't captured well. In one set, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve. This is the set used in figure 1. We didn't replace every set with a problem, though. In the dorm room scene we use in our results, part of the sky is clipped even in the shortest exposure. That can happen with any real scene, and we wanted our code to work on whatever photos it's given, so we changed the algorithm to handle pixels that are clipped in every exposure, which the next part explains. 
 
 ### Picking the sample pixels
 
 Debevec's solve doesn't need the whole image, only enough pixels to cover every brightness value. With $N$ pixels and $P$ exposures the paper asks for $N(P-1) > Z_{max} - Z_{min}$, which for our three exposures is at least 128 pixels. It also says the pixels should have "a reasonably even distribution of pixel values", be spread out over the image, and come from areas with little variation, so the light is about the same across each pixel. Debevec and Malik picked these pixels "by hand" and noted that it "could easily be automated."
 
-We first tried a uniform grid of about 128 points, but the points landed wherever the grid put them, so some brightness values barely showed up. For those values the curve was mostly a guess from the smoothness term, so it wobbled. So we switched to stratified sampling. From a random pool of 200,000 pixels in the middle exposure, we take two pixels for every brightness value from 0 to 255 in each channel, about 1,500 in total, so every part of $g$ has real data. We don't check for areas with little variation, but picking at random from the whole image keeps the samples spread out. We also raised $\lambda$ from 10 to 100, since a stronger smoothness penalty keeps the curve from wobbling where there's still little data.
+To automate this, we first tried a uniform grid of about 128 points, but some brightness values barely showed up. For those values the curve was mostly a guess from the smoothness term, so it wobbled. So we switched to stratified sampling. From a random pool of 200,000 pixels in the middle exposure, we take two pixels for every brightness value from 0 to 255 in each channel, about 1,500 in total, so every part of $g$ has real data. We don't check for areas with little variation, but picking at random from the whole image keeps the samples spread out. We also raised $\lambda$ from 10 to 100, since a stronger smoothness penalty keeps the curve from wobbling where there's still little data.
 
-### Treating the color channels separately
+# Clipping and color in bright areas
+Most of our Debevec problems showed up in the window, where part of the sky is clipped in every exposure. The paper assumes every pixel is well exposed in at least one photo, so for these pixels it had no real usable measurement. Our first full run gave a yellow/green sky because our first attempt at solving this copied the nearest valid pixel, which turned out to be the dark window frame. Reading those pixels from the shortest exposure instead gives a lower bound on their real light, and our tone mapper fades them toward white instead of making up a color. JPEG compression also scatters blown-out areas across values like 250 to 254, which the hat weight still trusts, so we now treat anything within 5 levels of 0 or 255 as clipped.
 
-The paper solves a separate curve for each color channel. On our photos this turned white highlights blue where red's curve flattened out at the top, and with the badly spaced set it turned a neutral gray house about 27% too green where green's curve drifted. Camera JPEGs are already white balanced, so the three channels share basically one curve anyway. Solving a single curve from the samples of all three channels fixed the colors, so the house stays gray, and it gives the solve three times the data.
-
-Weighting each channel separately caused a similar problem. At sharp edges, like the bars on the office window, each channel came from a different exposure, which left colored speckles. Now all three channels of a pixel use the weight of its worst channel, and the bars come out clean.
-
-### Pixels clipped in every exposure
-
-Our first full Debevec run gave a yellow/green sky. The paper assumes every pixel is well exposed in at least one photo, but the sky was clipped in all of ours, so it had no usable measurement. Our first patch copied the nearest valid pixel, which turned out to be the dark window frame, and that was our mistake. Reading those pixels from the shortest exposure instead gives a lower bound on their real light, and our tone mapper fades them toward white instead of making up a color. JPEG compression also scatters blown-out areas across values like 250 to 254, which the hat weight still trusts, so we now treat anything within 5 levels of 0 or 255 as clipped.
+Another difference is that he paper solves a separate curve for each channel, and where most values are clipped, red's curve flattened out and turned white highlights blue. Solving a single curve from the samples of all three channels keeps highlights neutral and gives the solve three times the data.
 
 ### Tone mapping
 
-The paper doesn't cover tone mapping, and it took us more attempts than anything else. Our first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. A global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to Durand and Dorsey's local method, which keeps the detail in the office window. Clipping each channel at 1 then turned the window mint, so now we scale the whole pixel down instead.
-
-### Rounding errors in flat areas
-
-In perfectly flat areas the Laplacian, and so the contrast score, should be exactly 0 in every exposure, but rounding leaves tiny leftovers, around $10^{-8}$ in float32. Normalizing only looks at ratios, so whichever exposure got the bigger leftover took all the weight, and the choice of exposure in flat areas came down to rounding. A real edge between two pixel values gives a contrast far bigger than $10^{-6}$, so we set anything below that to 0.
+The paper doesn't cover tone mapping, it simply shows the log of the radiance map. Tone mapping wasn't the focus of our project, which was merging the exposures, so like alignment we delegated most of it to AI. It still took a long time, since each version fixed one problem, but introduced another. The first version came out dark and washed out, since the bright window set its scale and it compressed each channel separately. A global operator kept the colors right but never reached a real black, so we added a black point and an S-curve. Because it's global, it also turned bright windows into a white glow, which is why we moved to Durand and Dorsey's local method, which keeps the detail. Clipping each channel at 1 then gave bright areas a weird tint, so now we scale the whole pixel down instead.
 
 ### Choosing the number of pyramid levels
 
-The image pyramids and the weight pyramids need the same number of levels so they line up, and the right number depends on the size of the photos. More levels separate the detail at more scales, which leaves fewer visible halos, but past a point the levels are just a few pixels and only cost time. Instead of picking the number by hand for every scene, `number_of_layers` halves the short side of the image until it's about $t = 16$ pixels:
+The image pyramids and the weight pyramids need the same number of levels so they line up, and the right number depends on the size of the photos. More levels separate the detail at more scales, which leaves fewer visible halos, but past a point the levels are just a few pixels and only cost time. Instead of picking the number by hand for every scene, we introduced a function `number_of_layers` that halves the short side of the image until it's about $t = 16$ pixels to pick this number automatically:
 
 $$\text{levels} = \left\lfloor \log_2 \frac{\min(H, W)}{t} \right\rfloor + 1$$
 
@@ -250,11 +241,9 @@ For our 3,456 pixel tall dorm photos that's 8 halvings, down to a smallest level
 
 ### Slow pipelines
 
-At first Mertens took about 37 s and Debevec about 12 s. Profiling showed that the time went into library calls on full-resolution images, not into our loops. For example, scikit-image's `resize` also interpolated along the color axis, in float64. Switching to OpenCV's pyramids brought most of the gain for Mertens, and in `build_W` we moved to float32, computed saturation with integer math, and computed well-exposedness with a lookup table of the 256 possible pixel values instead of calling `exp` on every pixel. Mertens went down to about 6 s. If we had only optimized Mertens, though, comparing the times would mostly show which pipeline we worked harder on, so we did the same for Debevec, which now also takes about 6 s. Both outputs stayed the same, within half a percent for Mertens and 1 out of 255 for Debevec.
+At first Mertens took about 37 s and Debevec about 12 s. Which was surprising as we expected the opposite, as Mertens skips some of Debeve's steps.  Profiling showed that the time went into library calls on full-resolution images, not into our loops. For example, scikit-image's `resize` also interpolated along the color axis, in float64. Switching to OpenCV's pyramids brought most of the gain for Mertens, and in `build_W` we moved to float32, computed saturation with integer math, and computed well-exposedness with a lookup table of the 256 possible pixel values instead of calling `exp` on every pixel. Mertens went down to about 6 s. If we had only optimized Mertens, though, comparing the times would mostly show which pipeline we worked harder on, so we did the same for Debevec, which now also takes about 6 s. Both outputs stayed the same, within half a percent for Mertens and 1 out of 255 for Debevec.
 
 <!-- Anand: add Robertson issues and changes here (for example, giving clipped values zero weight dropped the curve error from 14% to under 5%) -->
-
-These issues are why Debevec took the longest, why Robertson came last and why the stretch goals moved to future work. They also shifted the project, since a lot of the work became figuring out what each paper assumes and what to do when real photos break it.
 
 ## Accessibility
 
