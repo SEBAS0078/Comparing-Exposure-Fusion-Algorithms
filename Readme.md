@@ -264,10 +264,10 @@ On the other hand, fusion can bring a photo closer to what a person actually saw
 | Proposal plan (October) | What actually happened |
 |---|---|
 | Capture bracketed photos, about a day (Sebastian) | Took much longer. We reshot three photo sets to capture the window |
-| Align and resize the exposures (Anand) | ECC alignment worked early |
-| Define our own "best" pixel from exposure, contrast and detail (Sebastian) | Replaced by implementing and comparing existing papers |
-| Write the blending code together, expected to take the longest | Debevec took the longest, with 8 rounds of fixes. Then came Mertens, the speedups and Robertson |
-| Stretch goals: ghost removal, handheld alignment, flash/no-flash, focus stacking | Moved to future work, except for a handheld option in the alignment code |
+| Align and resize the exposures (Sebastian) | ECC alignment worked early |
+| Define our own "best" pixel from exposure, contrast and detail (Both) | Replaced by implementing and comparing existing papers |
+| Write the blending code together, expected to take the longest (Both) | Debevec took the longest, with 8 rounds of fixes. Then came Mertens, the speedups and Robertson |
+| Stretch goals: ghost removal, handheld alignment, flash/no-flash, focus stacking (Both)| Moved to future work, except for a handheld option in the alignment code |
 
 **The biggest change was the goal.** After reading the papers, it made more sense to understand the algorithms and where they break to see where we could add to this discourse The other change was the timing. The proposal had no dates, so it was hard to tell when we were falling behind, and we didn't expect how long it takes to get one paper working on real camera JPEGs. If we did it again, we would set a date for each milestone and get one full pipeline running on our own photos early, since that's where most of the surprises were.
 
