@@ -152,6 +152,17 @@ The naive blend picks sensible exposures, but it's covered in salt and pepper no
 
 <!-- Anand: add the Robertson result figures here and expand this part -->
 
+<table>
+<tr><td align="center">Normal exposure</td><td align="center">Debevec</td><td align="center">Robertson</td></tr>
+<tr>
+<td><img src="figures/funt_office_1-15s.jpg" width="250" alt="Office normal exposure, with a dark cabinet and desk and a pale window."></td>
+<td><img src="figures/funt_office_debevec.jpg" width="250" alt="Our tone mapped Debevec result. Deep blacks, visible wood grain on the cabinet, and a strongly colored orange building outside the window."></td>
+<td><img src="figures/funt_office_robertson.jpg" width="250" alt="Robertson result on the office. Soft and low in contrast, with no deep blacks. The room and the building outside the window are both visible, but pale and hazy."></td>
+</tr>
+</table>
+
+*Figure 5. Robertson et al. on the office scene, next to the normal exposure and our Debevec result.*
+
 Robertson et al. (2003) use the same model as Debevec, but they alternate between fitting the curve and estimating the radiance until the curve stops changing. Their weights favor longer exposures, so a blown-out long exposure could outvote a good short one. Giving clipped values zero weight dropped the curve error on a synthetic test from 14% to under 5%. Our version fits one curve on 50,000 random pixels in about 3.3 s.
 
 ### Comparing the 3
@@ -175,7 +186,7 @@ Robertson et al. (2003) use the same model as Debevec, but they alternate betwee
 </tr>
 </table>
 
-*Figure 5. Our dorm room scene. Top: the normal exposure and both results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
+*Figure 6. Our dorm room scene. Top: the normal exposure and both results. Bottom: a close-up of the window, where part of the sky is clipped in every exposure.*
 
 **In all scenes we tested,  Mertens gives the better image in our opinion.** The sky keeps some of its natural blue and elements in the window, like the trees have more detail. While the room overall keeps its nice brightness and has a bit more contrast. Debevec improves the contrast too, but its window lacks detail and the light reflecting off the photo wall turns a strong blue, it overall gives a less natural-looking result.
 
