@@ -189,7 +189,11 @@ After we optimized both, Debevec and Mertens took about the same time on our dor
 
 #### Outputs
 
-Debevec and Robertson give a radiance map proportional to the real light, which can be used for other purposes such as to light computer-generated objects, produce more realistic movement blur, to measure real light in the scene. It's also very tunable, so a better tone mapper than ours could get a better image out of it. Mertens gives a good picture directly with very little tweaking, but it has no connection to the real light. Unlike editing a single photo, all three can recover detail where the normal exposure clipped, since the other exposures recorded it.
+Debevec and Robertson produce something Mertens doesn't, the radiance map itself. Since its values are proportional to the real light, it's useful for more than making a nice picture. The Debevec paper uses it to light computer-generated objects so they match a real scene, to add realistic motion blur, and to measure how much light there actually is in the scene. It's also very tunable, since the final image depends on the tone mapper, so a better tone mapper than ours could get a better image out of the same radiance map.
+
+Mertens gives a good picture directly with very little tweaking, but its result has no connection to the actual amount of light. It's just a well exposed picture, so it can't be used for any of that.
+
+All three are better than raising the exposure or contrast of a single photo. They pick the best exposure for each area automatically, while a slider in a photo editor changes the entire image, including the areas that were already correctly exposed, so to get a similar result we would have to mask each area by hand. Even with masks, some areas can't be fixed. The parts of the normal exposure that are blown out, either pure black or pure white, have lost their detail, because the camera never recorded it. No amount of editing can bring that back, but fusion can, since the other exposures captured it.
 
 ## Issues and our changes
 
