@@ -191,7 +191,11 @@ After we optimized both, Debevec and Mertens took about the same time on our dor
 
 Debevec and Robertson give a radiance map proportional to the real light, which can be used for other purposes such as to light computer-generated objects, produce more realistic movement blur, to measure real light in the scene. It's also very tunable, so a better tone mapper than ours could get a better image out of it. Mertens gives a good picture directly with very little tweaking, but it has no connection to the real light. Unlike editing a single photo, all three can recover detail where the normal exposure clipped, since the other exposures recorded it.
 
-### Our changes
+## Issues and our changes
+
+Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**.
+
+Many of our changes to the papers came from fixing these problems. The table sums up the main ones, and the sections after it explain each problem and how we got there.
 
 | Change | Before | After |
 |---|---|---|
@@ -201,10 +205,6 @@ Debevec and Robertson give a radiance map proportional to the real light, which 
 | Local tone mapping (Debevec) | Bright windows became a white glow | The office window keeps its detail |
 | Speedups (Mertens / Debevec) | Mertens took about 37 s and Debevec about 12 s | Both take about 6 s |
 | Zero weight for clipped values (Robertson) | 14% curve error on a synthetic test | The error drops below 5% |
-
-## Issues
-
-Most of what went wrong came from the same place: **the papers assume clean measurements, and our photos are camera JPEGs that have been clipped, sharpened and color processed**.
 
 ### Taking the photos
 
