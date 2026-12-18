@@ -53,7 +53,7 @@ Alignment wasn't the main focus of our project, but it was an important step, so
 
 ### Debevec and Malik (1997)
 
-The main idea of here is to recover the camera's response curve, the function a camera uses to turn light in the scene into pixel values. We do not know this curve as it is not published by manufactures, plus other parts of the pipeline like tone curves and JPEG processing affect it in unpredictable ways. Once we recover the curve we can undo it and get the real light in the scene (the radiance) and use that to create a final image with a higher dynamic range. 
+The main idea here is to recover the camera's response curve, the function a camera uses to turn light in the scene into pixel values. We do not know this curve as it is not published by manufactures, plus other parts of the pipeline like tone curves and JPEG processing affect it in unpredictable ways. Once we recover the curve we can undo it and get the real light in the scene (the radiance) and use that to create a final image with a higher dynamic range. 
 
 The paper writes the value of pixel $i$ in exposure $j$ as $Z_{ij} = f(E_i\,\Delta t_j)$, where $f$ is the camera's response curve, $E_i$ is the radiance and $\Delta t_j$ is the exposure time. Since $f$ only goes up we can invert it, and taking the log turns the product into an easier sum. Calling $g = \ln f^{-1}$, the log of the inverse response curve, which takes a pixel value back to the log of the light that produced it,
 
@@ -63,7 +63,7 @@ Pixel values go from 0 to 255, so $g$ is a table of 256 unknowns, and one unknow
 
 After reading the exposure times from the EXIF data, `produce_final_image` runs four steps:
 
-1. `prepare_Z` picks the sample pixels. The solve only needs enough pixels to cover every brightness value, and the paper picked them by hand. We automated this with stratified sampling, two pixels for every brightness value in each channel, about 1,500 in total. [Issues and our changes](#issues-and-our-changes) explains why.
+1. `prepare_Z` picks the sample pixels. The solve only needs enough pixels to cover every brightness value, and the paper picked them by hand. We automated this with stratified sampling, two pixels for every brightness value in each channel, about 1,500 in total. Further explanation in [Issues and our changes](#issues-and-our-changes).
 2. `Debevec` solves for $g$ with `np.linalg.lstsq`. It's a direct translation of `gsolve.m`, the Matlab code at the end of the paper, except that we solve one curve for all three channels, with $\lambda = 100$. [Issues and our changes](#issues-and-our-changes) explains both changes.
 3. `compute_hdr` builds the radiance map, with three changes of ours. Each pixel uses one weight for all three channels, values within 5 levels of 0 or 255 count as clipped, and pixels clipped in every exposure are read from the shortest one as a lower bound and marked as guessed.
 4. `tone_map` makes the radiance map displayable.
