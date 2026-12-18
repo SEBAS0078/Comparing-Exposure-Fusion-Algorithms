@@ -22,7 +22,7 @@ These algorithms use the data in the exposures in different ways. Debevec and Ma
 
 Running all three showed us where each paper's assumptions break, and we implemented some changes to account for that. We also relied on Burt and Adelson (1983) for image pyramids and Durand and Dorsey (2002) and Reinhard et al. (2002) for tone mapping. We tested on our own dorm room photos and an office scene from the Funt HDR dataset (Funt & Shi, 2010).
 
-The project fits our image processing course as it involves filtering, image pyramids and alignment from class. We also just found the idea of combining the "good" pixels of several exposures into one "better" image really interesting. 
+The project fits our image processing course as it involves filtering, image pyramids and alignment from class. 
 
 ## Methods
 
@@ -39,7 +39,12 @@ All the code is in Python:
 We wrote the algorithms ourselves instead of using OpenCV's built-in versions (`createMergeDebevec`, `createMergeMertens`), because we wanted to understand them well enough to see where we could improve them. 
 
 ### Libraries
-Libraries handle the lower-level work. NumPy does the array math and the least squares solve, and OpenCV does the fast image operations, like ECC alignment, the Laplacian, the pyramids, the bilateral filter and lookup tables. scikit-image makes the grayscale, downscaled copies we align, Pillow reads the exposure times from the EXIF data, and Matplotlib shows and saves the images.
+Libraries handle the lower-level work. 
+- NumPy for array math and least squares solve.
+- OpenCV for fast image operations: ECC alignment,  Laplacian, pyramids, bilateral filter and lookup tables.
+- scikit-image for the grayscale, downscaled copies we align.
+- Pillow to read the exposure times for each picture.
+- Matplotlib to show and save the images.
 
 ### Alignment
 
@@ -59,7 +64,7 @@ Pixel values go from 0 to 255, so $g$ is a table of 256 unknowns, and one unknow
 
 After reading the exposure times from the EXIF data, `produce_final_image` runs four steps:
 
-1. `prepare_Z` picks the sample pixels. The solve only needs enough pixels to cover every brightness value, and the paper picked them by hand. We automated this with stratified sampling, two pixels for every brightness value in each channel, about 1,500 in total. [Issues and our changes](#issues-and-our-changes) explains why.
+1. `prepare_Z` picks the sample pixels. The solve only needs enough pixels to cover every brightness value, and the paper picked them by hand. We automated this with stratified sampling, two pixels for every brightness value in each channel, about 1,500 in total. Further explanation in [Issues and our changes](#issues-and-our-changes).
 2. `Debevec` solves for $g$ with `np.linalg.lstsq`. It's a direct translation of `gsolve.m`, the Matlab code at the end of the paper, except that we solve one curve for all three channels, with $\lambda = 100$. [Issues and our changes](#issues-and-our-changes) explains both changes.
 3. `compute_hdr` builds the radiance map, with three changes of ours. Each pixel uses one weight for all three channels, values within 5 levels of 0 or 255 count as clipped, and pixels clipped in every exposure are read from the shortest one as a lower bound and marked as guessed.
 4. `tone_map` makes the radiance map displayable.
