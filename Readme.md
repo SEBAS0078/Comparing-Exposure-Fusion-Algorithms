@@ -39,10 +39,14 @@ All the code is in Python:
 We wrote the algorithms ourselves instead of using OpenCV's built-in versions (`createMergeDebevec`, `createMergeMertens`), because we wanted to understand them well enough to see where we could improve them. 
 
 ### Libraries
-Libraries handle the lower-level work. NumPy does the array math and the least squares solve, and OpenCV does the fast image operations, like ECC alignment, the Laplacian, the pyramids, the bilateral filter and lookup tables. scikit-image makes the grayscale, downscaled copies we align, Pillow reads the exposure times from the EXIF data, and Matplotlib shows and saves the images.
+Libraries handle the lower-level work. 
+- NumPy for array math and least squares solve.
+- OpenCV for fast image operations: ECC alignment,  Laplacian, pyramids, bilateral filter and lookup tables.
+- scikit-image for the grayscale, downscaled copies we align.
+- Pillow to read the exposure times for each picture.
+- Matplotlib to show and save the images.
 
 ### Alignment
-
 All three methods combine the photos pixel by pixel, they assume the exposures line up exactly, which can be tricky because even on a tripod the camera can shift or rotate slightly between shots. Another complication with a alignment is that the exposures look different due to the brightness levels, so we can't compare pixel values directly. We use ECC (Enhanced Correlation Coefficient) alignment, which finds the motion that makes two images most correlated. Correlation doesn't change when one image is a brighter or higher-contrast version of the other, so ECC can match exposures that are far apart in brightness.
 
 Alignment wasn't the main focus of our project, but it was an important step, so for this we **relied on OpenCV's built-in functions and got help from AI to write the code**. `align_exposures` finds the shift and rotation of each exposure relative to a reference, first on half-size grayscale copies for speed. It applies the motion to the full-resolution color images, crops them all to the area they share so there are no black borders, and shows them overlaid, so we can easily spot a bad alignment as doubled edges. A `handheld` option, one of our stretch goals, first matches ORB features and fits a homography with RANSAC, since a handheld camera moves too far for ECC alone. All our results use the tripod mode.
