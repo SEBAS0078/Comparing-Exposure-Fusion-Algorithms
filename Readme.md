@@ -123,10 +123,6 @@ Done naively, that is, pixel by pixel, which is our `blend_naive`,  creates an i
 
 There's no graphical interface. To run it, install the libraries with `pip install -r requirements.txt` and open `project.ipynb` in Jupyter. Each scene's exposures (JPEGs with their EXIF data) are in their own folder in `images/`: `funt_office`, `room1` and `room2`. We set `scene` at the top of the notebook to one of these folders and run it from top to bottom, and it saves its results as PNGs in the same folder. It sorts the exposures by exposure time, aligns them, and runs Debevec, Robertson and Mertens, with $\lambda$ and the three exponents as parameters, showing and saving each result and printing how long every step took.
 
-### Testing
-
-We mainly tested by eye, looking at each result, the alignment overlays and the response curves. We also tested that collapsing a Laplacian pyramid without blending gave back the original image (max error around $10^{-7}$), and that after the speedups the outputs stayed visually the same and numerically almost identical (within half a percent for Mertens and 1 out of 255 for Debevec).
-
 ## Results
 
 ### Test scenes
