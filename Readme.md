@@ -18,7 +18,7 @@ Exposing a picture correctly is tricky. A camera can only record a limited range
 
 Multi-exposure photography and exposure fusion algorithms can get around this by quickly taking several photos of the same scene at different exposure times. Then "combine" or "fuse" those exposures to bring out the higher dynamic range in the scene. Our proposal was to come up with our own rule for picking that "best" pixel on each exposure that is used in the fusing process, but we found that there are well-known algorithms that already do this, and we wanted to understand how they define a "better" exposure/pixel and what they assume about the photos their algorithms use. **So we changed the goal of our project.** We implemented three of these early algorithms ourselves, to understand how they work and look for gaps we could fill. Finally we compare them on various areas: Inputs, Process, and Result. 
 
-These algorithms use the data in the exposures in different ways. Debevec and Malik (1997) and Robertson, Borman and Stevenson (2003) **use them to reconstruct the camera's response curve**, the function that maps light to pixel values. A pixel receives the same light in every exposure, so the different values it records across exposure times let us recover the curve. Undoing that curve gives a radiance map, an estimate of the real light of the scene. The exposures do get merged here too, since each pixel's radiance is a weighted average of the estimates from every exposure, but what gets averaged is light in the scene instead of pixel values. The radiance map covers a far wider range than a screen can show, so a final tone mapping step compresses it into a displayable image. Mertens, Kautz and Van Reeth (2007) skip the radiance map and tone mapping steps and **blend the exposures' pixel values directly**, weighting each pixel of each exposure by different metrics.
+These algorithms use the exposures in different ways. Debevec and Malik (1997) and Robertson, Borman and Stevenson (2003) **recover the camera's response curve**, the function that maps light to pixel values, and undo it to get a radiance map, an estimate of the real light in the scene, which they then tone map into a finished image. Mertens, Kautz and Van Reeth (2007) skip those steps and **blend the exposures' pixel values directly**. The sections on each algorithm, and later the results, highlight how these differences play out.
 
 Running all three showed us where each paper's assumptions break, and we implemented some changes to account for that. We also relied on Burt and Adelson (1983) for image pyramids and Durand and Dorsey (2002) and Reinhard et al. (2002) for tone mapping. We tested on our own dorm room photos and an office scene from the Funt HDR dataset (Funt & Shi, 2010).
 
@@ -56,11 +56,11 @@ Alignment wasn't the main focus of our project, but it was an important step, so
 
 The main idea here is to recover the camera's response curve, the function a camera uses to turn light in the scene into pixel values. We do not know this curve as it is not published by manufacturers, plus other parts of the pipeline like tone curves and JPEG processing affect it in unpredictable ways. Once we recover the curve we can undo it and get the real light in the scene (the radiance) and use that to create a final image with a higher dynamic range. 
 
-The paper writes the value of pixel $i$ in exposure $j$ as $Z_{ij} = f(E_i\,\Delta t_j)$, where $f$ is the camera's response curve, $E_i$ is the radiance and $\Delta t_j$ is the exposure time. Since $f$ only goes up we can invert it, and taking the log turns the product into an easier sum. Calling $g = \ln f^{-1}$, the log of the inverse response curve, which takes a pixel value back to the log of the light that produced it,
+The paper models each pixel value as $Z_{ij} = f(E_i\,\Delta t_j)$, where $f$ is the response curve, $E_i$ is the radiance of pixel $i$ and $\Delta t_j$ is the exposure time of photo $j$. Taking the log of the inverse curve, $g = \ln f^{-1}$, turns this into a linear equation,
 
 $$g(Z_{ij}) = \ln E_i + \ln \Delta t_j$$
 
-Pixel values go from 0 to 255, so $g$ is a table of 256 unknowns, and one unknown $\ln E_i$ per pixel we sample, and least squares solves the whole linear system. A pixel has the same $E_i$ in every exposure, so the different values the camera records for it tell us how far apart $g$ has to be at those values. The paper adds a "hat" weight, $w(z) = \min(z,\ 255 - z)$, so values near 0 or 255 count less, since they're probably clipped. It also adds a smoothness penalty scaled by $\lambda$, so the curve can't wobble where there's little data. The radiance map is then the hat-weighted average of every exposure's estimate, so each pixel mostly comes from the photos where it's well exposed.
+with 256 unknowns for $g$ and one for each sampled pixel, which least squares solves. A "hat" weight, $w(z) = \min(z,\ 255 - z)$, lowers the influence of values near 0 or 255, since they're probably clipped, and a smoothness penalty scaled by $\lambda$ keeps the curve from wobbling where there's little data. The radiance map is then the hat-weighted average of every exposure's estimate.
 
 After reading the exposure times from the EXIF data, `produce_final_image` runs four steps:
 
@@ -264,7 +264,7 @@ Most of what went wrong came from the same place: **the papers assume clean meas
 
 ### Taking the photos
 
-We had to reshoot some of our photo sets because the window wasn't captured well. In one set, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve. This is the set used in figure 1. We didn't replace every set with a problem, though. In the dorm room scene we use in our results, part of the sky is clipped even in the shortest exposure. That can happen with any real scene, and we wanted our code to work on whatever photos it's given, so we changed the algorithm to handle pixels that are clipped in every exposure, which the next part explains. 
+We reshot some photo sets because the window wasn't captured well. In one, two exposures were only a third of a stop apart, which left Debevec almost no data for the bright end of its curve. We kept our main dorm room set even though part of its sky is clipped in every exposure, since that can happen in any real scene, and changed the algorithms to handle it (see [Clipping and color in bright areas](#clipping-and-color-in-bright-areas)).
 
 ### Picking the sample pixels
 
@@ -284,11 +284,7 @@ The paper doesn't cover tone mapping, it simply shows the log of the radiance ma
 
 ### Choosing the number of pyramid levels
 
-The image pyramids and the weight pyramids need the same number of levels so they line up, and the right number depends on the size of the photos. More levels separate the detail at more scales, which leaves fewer visible halos, but past a point the levels are just a few pixels and only cost time. Instead of picking the number by hand for every scene, we introduced a function `number_of_layers` that halves the short side of the image until it's about $t = 16$ pixels to pick this number automatically:
-
-$$\text{halvings} = \left\lfloor \log_2 \frac{\min(H, W)}{t} \right\rfloor + 1$$
-
-The pyramids then have one more level than that, the image at full size. For our 3,456 pixel tall dorm photos that's 8 halvings, so 9 levels, down to a smallest level of about 14 pixels. We chose 16 because it gave good results and a good run time, but it can be changed.
+The image and weight pyramids need the same number of levels, and the right number depends on the photo size. More levels leave fewer visible halos, but past a point the levels are only a few pixels and just cost time. So instead of picking the number by hand for every scene, `number_of_layers` halves the short side of the image until it's about 16 pixels, which gives 9 levels for our dorm photos.
 
 ### Slow pipelines
 
