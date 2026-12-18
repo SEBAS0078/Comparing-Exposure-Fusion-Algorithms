@@ -69,7 +69,7 @@ After reading the exposure times from the EXIF data, `produce_final_image` runs 
 3. `compute_hdr` builds the radiance map, with three changes of ours. Each pixel uses one weight for all three channels, values within 5 levels of 0 or 255 count as clipped, and pixels clipped in every exposure are read from the shortest one as a lower bound and marked as guessed.
 4. `tone_map` makes the radiance map displayable.
 
-The paper only shows the log of the radiance map, but our dorm scene covers a range of about 3,800:1, so our `tone_map` follows Durand and Dorsey (2002). A bilateral filter, which is a blur that doesn't cross strong edges, splits the log brightness into a base layer with the big differences, like the window against the room, and a detail layer with the texture. Only the base gets compressed, so the window fits on screen while the trees in it keep their contrast.
+The paper uses log of the radiance map for the displayed image, but our dorm scene covers a range of about 3,800:1, so the log looked flat and desaturated. We use a  `tone_map` thagt follows Durand and Dorsey (2002). A bilateral filter that splits the log brightness into a base layer with the big differences, like the window against the room, and a detail layer with the texture. Only the base gets compressed, so the window fits on screen while the trees in it keep their contrast.
 
 ### Robertson, Borman and Stevenson (2003)
 
@@ -96,19 +96,19 @@ From the paper we kept the model, the Gaussian weight, the $t_i^2$ factor, the t
 
 ### Mertens, Kautz and Van Reeth (2007)
 
-Mertens et al. skip the radiance map and "keep"/merge only the "best" parts of each exposure. Under- and overexposed areas tend to be flat and colorless, so every pixel of every exposure gets three scores:
+Mertens et al. skip the radiance map and fuse the "best" parts of each exposure for each pixel. Under- and overexposed areas tend to be flat and colorless, so every pixel of every exposure gets three scores:
 
 - Contrast $C$: the absolute value of a Laplacian filter on the grayscale image, which is high on edges and texture.
 - Saturation $S$: the standard deviation of R, G and B, which is low for washed-out colors.
 - Well-exposedness $E$: how close each channel is to 0.5(the middle in an image with float values), using a Gaussian with $\sigma = 0.2$, multiplied across the channels.
 
-The scores are multiplied, so a pixel $ij$ of exposure $k$ has to do well on all three at once:
+We multiple the measurements to get a score for each pixel.  
 
 $$W_{ij,k} = C_{ij,k}^{\,w_C} \times S_{ij,k}^{\,w_S} \times E_{ij,k}^{\,w_E}$$
 
-The exponents $w_C$, $w_S$ and $w_E$ set how much each measure matters. An exponent of 0 turns a measure off, so we can prioritize some qualities over others. We use 1 for all three. The weights are then normalized to sum to 1 at each pixel, and the fused image is the weighted average of the exposures. The raw scores have no fixed scale, so without this a pixel that scores high in every exposure would come out brighter than any of them. With weights that sum to 1, each fused pixel stays between the values of the exposures, and the weights only decide how much each exposure contributes. 
+Then, we can use the exponents $w_C$, $w_S$ and $w_E$ to set how much each measure matters. An exponent of 0 turns a measure off, so we can prioritize some qualities over others. We use 1 for all three. The weights are then normalized to sum to 1 at each pixel, and the fused image is the weighted average of the exposures. Normalization ensures that each fused pixel stays between the values of the exposures, and the weights decide how much each exposure contributes. 
 
-Done pixel by pixel, which is our `blend_naive`, this leaves the image full of noise, because the weights can jump between neighboring pixels. **So the paper blends with pyramids** (Burt & Adelson, 1983). Each exposure becomes a Laplacian pyramid, which holds its detail at every scale, and each weight map becomes a Gaussian pyramid of blurred copies. The weighted average is taken at every level, and the levels are collapsed back into one image. At the coarse levels the weights are blurred enough that the flicker averages out, while the fine detail still comes from whichever exposure has it.
+Done naively, that is, pixel by pixel, which is our `blend_naive`,  creates an image full of noise, because the weights can jump quickly between neighboring pixels. The fix the paper gives for this is **blending with pyramids** (Burt & Adelson, 1983). Each exposure becomes a Laplacian pyramid, which holds its detail at every scale, and each weight map becomes a Gaussian pyramid of blurred copies. The weighted average is taken at every level, and the levels are collapsed back into one image. At the coarse levels the weights are blurred enough that the flicker averages out, while the fine detail persists from the exposure that has it.
 
 `fuse_exposures` runs six steps:
 
@@ -119,11 +119,9 @@ Done pixel by pixel, which is our `blend_naive`, this leaves the image full of n
 5. `blend_pyramids` takes the weighted average of the exposures at each level.
 6. `collapse` rebuilds the image from the smallest level up and clips it to [0, 1], since adding the detail back can overshoot a little at strong edges.
 
-### Interface and testing
+### Interface
 
 There's no graphical interface. To run it, install the libraries with `pip install -r requirements.txt` and open `project.ipynb` in Jupyter. Each scene's exposures (JPEGs with their EXIF data) are in their own folder in `images/`: `funt_office`, `room1` and `room2`. We set `scene` at the top of the notebook to one of these folders and run it from top to bottom, and it saves its results as PNGs in the same folder. It sorts the exposures by exposure time, aligns them, and runs Debevec, Robertson and Mertens, with $\lambda$ and the three exponents as parameters, showing and saving each result and printing how long every step took.
-
-To test the pieces, we collapsed a Laplacian pyramid without blending and got the original image back, with a maximum error around $10^{-7}$ from float32 rounding. After every speedup we compared the new output with the old one. Mertens changed by less than half a percent on average, and Debevec by at most 1 out of 255 on a handful of pixels. For Robertson, `synthetic_test` fits the curve on a fake camera whose curve we know, which is how we checked our change to its weights.
 
 ## Results
 
